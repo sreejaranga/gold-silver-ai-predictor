@@ -1,15 +1,11 @@
-"""
-Gold & Silver AI Price Predictor
-Run:  pip install streamlit yfinance pandas scikit-learn
-      streamlit run gold_silver_ai_app.py
-"""
+
 import numpy as np
 import pandas as pd
 import streamlit as st
 import yfinance as yf
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
-TICKERS = {"Gold": "GC=F", "Silver": "SI=F"}  # COMEX futures, USD per troy ounce
+TICKERS = {"Gold": "GC=F", "Silver": "SI=F"}  
 
 
 @st.cache_data(ttl=3600)
@@ -36,7 +32,7 @@ def train(close: pd.Series):
     X = make_features(close)
     next_ret = close.pct_change().shift(-1)
     data = X.join(next_ret.rename("y")).dropna()
-    split = int(len(data) * 0.8)  # time-based split, no shuffling
+    split = int(len(data) * 0.8)  
     tr, te = data.iloc[:split], data.iloc[split:]
     cols = X.columns
     reg = RandomForestRegressor(300, min_samples_leaf=5, random_state=42, n_jobs=-1)
@@ -45,7 +41,6 @@ def train(close: pd.Series):
     clf.fit(tr[cols], tr["y"] > 0)
     acc = (clf.predict(te[cols]) == (te["y"] > 0)).mean()
     base = max((te["y"] > 0).mean(), 1 - (te["y"] > 0).mean())
-    # refit on all data for live use
     reg.fit(data[cols], data["y"])
     clf.fit(data[cols], data["y"] > 0)
     return reg, clf, cols, acc, base
@@ -87,4 +82,4 @@ hist = close.iloc[-252:].rename("Past")
 chart = pd.concat([hist, fc.rename("Forecast")], axis=1)
 st.line_chart(chart)
 st.dataframe(fc.rename("Predicted price (USD)").round(2))
-st.warning("Educational project only. Markets are noisy; this is not financial advice.")
+st.info("Experimental model for learning purposes.Predictions are not guaranteed")
